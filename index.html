@@ -432,7 +432,7 @@ document.getElementById("resp").textContent=CONFIG.responsavel?`© ${new Date().
 // ===== Rastreamento =====
 // 1) UTMs e fbclid da página vão junto para o checkout (atribuição da venda na Cakto).
 // 2) Pixel/GA4 só carregam após "Aceitar". Eventos: PageView, ViewContent (viu a oferta),
-//    InitiateCheckout (clicou em comprar). A compra (Purchase) é registrada pela Cakto,
+//    BuyButtonClick (evento personalizado: clicou em comprar). InitiateCheckout e Purchase ficam só com a Cakto,
 //    com o mesmo Pixel configurado na integração do produto.
 (function(){
   const q=new URLSearchParams(location.search),keep=new URLSearchParams();
@@ -440,7 +440,7 @@ document.getElementById("resp").textContent=CONFIG.responsavel?`© ${new Date().
   if(valido&&[...keep].length){const u=new URL(url);keep.forEach((v,k)=>u.searchParams.set(k,v));fim.href=u.toString()}
   const temMedicao=!!(CONFIG.metaPixelId||CONFIG.ga4Id);
   let ok=false;
-  const fila=[];const ev=(meta,ga)=>{if(!ok){fila.push([meta,ga]);return}try{if(window.fbq)fbq("track",meta);if(window.gtag)gtag("event",ga)}catch(e){}};
+  const fila=[];const ev=(meta,ga,custom)=>{if(!ok){fila.push([meta,ga,custom]);return}try{if(window.fbq)fbq(custom?"trackCustom":"track",meta);if(window.gtag)gtag("event",ga)}catch(e){}};
   function carregar(){
     ok=true;
     if(/^\d{10,20}$/.test(CONFIG.metaPixelId)){
@@ -451,7 +451,7 @@ document.getElementById("resp").textContent=CONFIG.responsavel?`© ${new Date().
       const t=document.createElement("script");t.async=true;t.src="https://www.googletagmanager.com/gtag/js?id="+CONFIG.ga4Id;document.head.appendChild(t);
       window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config",CONFIG.ga4Id);
     }
-    fila.splice(0).forEach(([m,g])=>ev(m,g));
+    fila.splice(0).forEach(([m,g,c])=>ev(m,g,c));
   }
   let pref=null;try{pref=localStorage.getItem("ialp_cookies")}catch(e){}
   const bar=document.getElementById("cookies");
@@ -461,7 +461,7 @@ document.getElementById("resp").textContent=CONFIG.responsavel?`© ${new Date().
   document.getElementById("ckNao").onclick=()=>fechar("nao");
   let viu=false;const of=document.getElementById("oferta");
   if("IntersectionObserver" in window)new IntersectionObserver(es=>{if(!viu&&es[0].isIntersecting){viu=true;ev("ViewContent","view_item")}},{threshold:.3}).observe(of);
-  fim.addEventListener("click",()=>{if(valido)ev("InitiateCheckout","begin_checkout")});
+  fim.addEventListener("click",()=>{if(valido)ev("BuyButtonClick","buy_button_click",true)});
 })();
 
 // Simulador
