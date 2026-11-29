@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de Orçamentos • IA Local Pro</title>
+<style>
+:root{--navy:#08111F;--blue:#2563EB;--green:#10B981;--white:#F8FAFC;--line:#CBD5E1;--muted:#64748B}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;background:#0B1628;color:#0F172A}
+header{background:var(--navy);color:var(--white);padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-family:Sora,Inter,Arial,sans-serif;font-size:18px;margin:0}
+header h1 span{color:var(--green)}
+header .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:13px;border:0;border-radius:8px;padding:9px 13px;cursor:pointer;background:#1E293B;color:var(--white)}
+button.primary{background:var(--blue)}button.ok{background:var(--green);color:#052e1f;font-weight:600}
+button.ghost{background:transparent;border:1px solid #334155}
+main{display:grid;grid-template-columns:minmax(330px,440px) 1fr;gap:18px;padding:18px}
+.panel{background:var(--white);border-radius:12px;padding:16px;align-self:start}
+.panel h2{font-family:Sora,Inter,Arial,sans-serif;font-size:14px;margin:14px 0 8px;color:var(--navy)}
+.panel h2:first-child{margin-top:0}
+label{display:block;font-size:11px;color:var(--muted);margin:6px 0 2px}
+input,textarea,select{width:100%;font:inherit;font-size:13px;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+textarea{min-height:52px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.items .it{display:grid;grid-template-columns:1fr 54px 78px 52px 26px;gap:4px;margin-bottom:4px}
+.items .it button{padding:0;background:#FEE2E2;color:#991B1B}
+details{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
+summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--navy)}
+.cat .c{display:grid;grid-template-columns:1fr 80px 26px;gap:4px;margin-bottom:4px}
+.cat .c button{padding:0;background:#FEE2E2;color:#991B1B}
+.hint{font-size:11px;color:var(--muted);margin:6px 0}
+.msg{font-size:12px;margin-top:8px;color:#065F46;min-height:16px}
+/* Pré-visualização A4 */
+.paper{background:#fff;width:210mm;min-height:297mm;margin:0 auto;padding:14mm;box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:12px}
+.q-head{background:var(--navy);color:var(--white);margin:-14mm -14mm 8mm;padding:10mm 14mm 8mm;display:flex;gap:14px;align-items:center}
+.q-head img{max-height:48px;max-width:120px;background:#fff;border-radius:6px;padding:3px}
+.q-head .co{flex:1}.q-head .co b{font-family:Sora,Inter,Arial,sans-serif;font-size:19px;display:block}
+.q-head .co small{color:#CBD5E1;display:block;margin-top:3px}
+.q-head .tag{text-align:right}.q-head .tag b{color:var(--green);font-family:Sora,Inter,Arial,sans-serif;font-size:15px;display:block}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-bottom:8mm}
+.meta div{border-bottom:1px solid #E2E8F0;padding:4px 0}.meta span{color:var(--muted);display:inline-block;width:110px}
+table{width:100%;border-collapse:collapse}
+th{background:var(--navy);color:#fff;text-align:left;font-weight:600;padding:7px;font-size:11px}
+td{border-bottom:1px solid #E2E8F0;padding:7px;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.totals{margin-left:auto;width:60%;margin-top:6mm}
+.totals div{display:flex;justify-content:space-between;padding:5px 7px}
+.totals .grand{background:#D1FAE5;font-weight:700;font-size:14px;border-radius:6px}
+.terms{margin-top:8mm;font-size:11px;color:#334155;white-space:pre-wrap}
+.terms b{color:var(--navy)}
+.foot{margin-top:10mm;font-size:11px;color:var(--muted);font-style:italic}
+.sign{margin-top:12mm;font-size:11px}
+.empty{color:var(--muted);text-align:center;padding:16px}
+@media (max-width:1100px){main{grid-template-columns:1fr}.paper{width:100%;min-height:auto}}
+@media print{
+ @page{size:A4;margin:0}
+ body{background:#fff}header,.panel{display:none!important}
+ main{display:block;padding:0}.paper{box-shadow:none;margin:0;width:210mm;min-height:297mm}
+ .q-head,th,.totals .grand{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>IA LOCAL PRO <span>•</span> Gerador de Orçamentos</h1>
+ <div class="actions">
+  <button class="ghost" id="bDemo">Carregar exemplo</button>
+  <button class="ghost" id="bNew">Novo orçamento</button>
+  <button id="bSave">Salvar no histórico</button>
+  <button class="ok" id="bPdf">Gerar PDF</button>
+ </div>
+</header>
+<main>
+<section class="panel" aria-label="Editor">
+ <h2>Orçamento</h2>
+ <div class="row"><div><label for="num">Nº</label><input id="num" type="number" min="1"></div>
+ <div><label for="date">Data</label><input id="date" type="date"></div></div>
+ <label for="client">Cliente</label><input id="client" maxlength="80">
+ <div class="row"><div><label for="phone">Telefone do cliente</label><input id="phone" maxlength="20"></div>
+ <div><label for="status">Status</label><select id="status"><option>Em aberto</option><option>Aprovado</option><option>Recusado</option><option>Vencido</option></select></div></div>
+ <label for="ref">Referência</label><input id="ref" maxlength="120">
+
+ <h2>Itens</h2>
+ <p class="hint">Escolha do catálogo ou digite. Colunas: descrição • qtd. • valor unit. • desc. %</p>
+ <div class="items" id="items"></div>
+ <div class="row"><button class="primary" id="bAdd" type="button">+ Item</button>
+ <div><label for="gdisc">Desconto geral (%)</label><input id="gdisc" type="number" min="0" max="100" step="0.5" value="0"></div></div>
+ <label for="obs">Observações</label><textarea id="obs" maxlength="400"></textarea>
+
+ <details><summary>Dados da empresa (aparecem no PDF)</summary>
+  <label for="cName">Nome</label><input id="cName" maxlength="80">
+  <div class="row"><div><label for="cDoc">CNPJ/CPF</label><input id="cDoc" maxlength="20"></div>
+  <div><label for="cPhone">Telefone</label><input id="cPhone" maxlength="20"></div></div>
+  <label for="cMail">E-mail</label><input id="cMail" maxlength="80">
+  <label for="cAddr">Endereço</label><input id="cAddr" maxlength="140">
+  <div class="row"><div><label for="cValid">Validade (dias)</label><input id="cValid" type="number" min="1" max="365"></div>
+  <div><label for="cLogo">Logo (opcional, até 300 KB)</label><input id="cLogo" type="file" accept="image/png,image/jpeg"></div></div>
+  <label for="cPay">Formas de pagamento</label><input id="cPay" maxlength="160">
+  <label for="cTerms">Condições</label><textarea id="cTerms" maxlength="600"></textarea>
+  <label for="cFoot">Mensagem final</label><input id="cFoot" maxlength="140">
+ </details>
+ <details><summary>Catálogo de serviços e produtos</summary>
+  <div class="cat" id="cat"></div>
+  <button class="primary" id="bCat" type="button">+ Item no catálogo</button>
+ </details>
+ <details><summary>Histórico e backup</summary>
+  <div id="hist" class="hint"></div>
+  <div class="row" style="margin-top:6px"><button id="bExp" type="button">Exportar backup</button>
+  <button id="bImpBtn" type="button">Importar backup</button></div>
+  <input id="bImp" type="file" accept="application/json" hidden>
+  <p class="hint">Os dados ficam só neste navegador, neste computador. Faça backup antes de limpar o navegador.</p>
+  <button class="ghost" id="bWipe" type="button" style="color:#991B1B;border-color:#FCA5A5;margin-top:4px">Apagar todos os dados deste navegador</button>
+ </details>
+ <div class="msg" id="msg" role="status"></div>
+</section>
+
+<section aria-label="Pré-visualização">
+ <div class="paper" id="paper">
+  <div class="q-head"><img id="pLogo" alt="" hidden><div class="co"><b id="pName"></b><small id="pInfo"></small><small id="pAddr"></small></div>
+   <div class="tag"><b>ORÇAMENTO</b><span id="pNum"></span></div></div>
+  <div class="meta">
+   <div><span>Cliente</span><strong id="pClient"></strong></div><div><span>Data</span><strong id="pDate"></strong></div>
+   <div><span>Telefone</span><strong id="pPhone"></strong></div><div><span>Válido até</span><strong id="pValid"></strong></div>
+   <div style="grid-column:1/3"><span>Referência</span><strong id="pRef"></strong></div>
+  </div>
+  <table><thead><tr><th>Descrição</th><th class="n">Qtd.</th><th class="n">Valor unit.</th><th class="n">Desc.</th><th class="n">Total</th></tr></thead><tbody id="pItems"></tbody></table>
+  <div class="totals"><div><span>Subtotal</span><span id="pSub"></span></div><div id="pGdRow"><span id="pGdLab"></span><span id="pGd"></span></div><div class="grand"><span>TOTAL</span><span id="pTotal"></span></div></div>
+  <div class="terms"><b>Pagamento:</b> <span id="pPay"></span>
+<b>Condições:</b> <span id="pTerms"></span><span id="pObsW"><br><b>Observações:</b> <span id="pObs"></span></span></div>
+  <div class="foot" id="pFoot"></div>
+  <div class="sign">Aprovado por: ________________________________ &nbsp; Data: ___/___/______</div>
+ </div>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+var KEY='ialocalpro_orcamentos_v1';
+var $=function(id){return document.getElementById(id)};
+var money=function(v){return (Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})};
+var num=function(v){var n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+var clamp=function(v,a,b){return Math.min(b,Math.max(a,v))};
+var fmtDate=function(iso){if(!iso)return '';var p=iso.split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:''};
+var todayIso=function(){var d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+var addDays=function(iso,n){if(!iso)return '';var d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+
+var EMPTY={company:{name:'Sua empresa',doc:'',phone:'',mail:'',addr:'',valid:7,pay:'Pix ou cartão',terms:'',foot:'Obrigado pela preferência!',logo:''},
+ catalog:[],quote:null,history:[],next:1001};
+var DEMO={company:{name:'Assistência Técnica Exemplo',doc:'00.000.000/0001-00',phone:'(65) 90000-0000',mail:'contato@exemplo.com.br',addr:'Rua Exemplo, 100 — Centro — Cuiabá/MT',valid:7,
+ pay:'Pix, cartão de crédito (até 3x) ou dinheiro',terms:'Prazo de execução combinado após aprovação. Garantia de 90 dias para o serviço executado. Peças sujeitas à disponibilidade.',foot:'Obrigado pela preferência! Qualquer dúvida, é só chamar. (DADOS FICTÍCIOS DE DEMONSTRAÇÃO)',logo:''},
+ catalog:[{d:'Diagnóstico técnico',p:60},{d:'Troca de tela (mão de obra)',p:120},{d:'Troca de bateria (mão de obra)',p:80},{d:'Tela compatível (peça)',p:280},{d:'Bateria compatível (peça)',p:140},{d:'Película de vidro',p:30},{d:'Formatação + backup',p:150},{d:'Visita técnica',p:70}],
+ next:1001,history:[]};
+DEMO.quote={num:1001,date:todayIso(),client:'Maria Exemplo',phone:'(65) 98888-7777',status:'Em aberto',ref:'Celular modelo X — tela quebrada',gdisc:0,obs:'Peça com garantia do fornecedor de 90 dias.',
+ items:[{d:'Diagnóstico técnico',q:1,p:60,x:0},{d:'Troca de tela (mão de obra)',q:1,p:120,x:0},{d:'Tela compatível (peça)',q:1,p:280,x:5},{d:'Película de vidro',q:1,p:30,x:0}]};
+
+var S;
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function load(){try{var r=localStorage.getItem(KEY);if(r){S=JSON.parse(r);return}}catch(e){}S=clone(EMPTY)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){say('Atenção: este navegador não permitiu salvar. Use "Exportar backup".',true)}}
+function say(t,bad){var m=$('msg');m.textContent=t;m.style.color=bad?'#991B1B':'#065F46';clearTimeout(say.t);say.t=setTimeout(function(){m.textContent=''},5000)}
+function newQuote(){return {num:S.next||1001,date:todayIso(),client:'',phone:'',status:'Em aberto',ref:'',gdisc:0,obs:'',items:[{d:'',q:1,p:0,x:0}]}}
+
+var F=['num','date','client','phone','status','ref','gdisc','obs'];
+var C={cName:'name',cDoc:'doc',cPhone:'phone',cMail:'mail',cAddr:'addr',cValid:'valid',cPay:'pay',cTerms:'terms',cFoot:'foot'};
+
+function fill(){
+ F.forEach(function(k){$(k).value=S.quote[k]==null?'':S.quote[k]});
+ Object.keys(C).forEach(function(id){$(id).value=S.company[C[id]]==null?'':S.company[C[id]]});
+ drawItems();drawCat();drawHist();render();
+}
+function drawItems(){
+ var box=$('items');box.textContent='';
+ var dl=$('catList')||document.createElement('datalist');dl.id='catList';dl.textContent='';
+ S.catalog.forEach(function(c){var o=document.createElement('option');o.value=c.d;dl.appendChild(o)});document.body.appendChild(dl);
+ S.quote.items.forEach(function(it,i){
+  var w=document.createElement('div');w.className='it';
+  var d=mk('input',{value:it.d,placeholder:'Descrição',maxLength:120});d.setAttribute('list','catList');d.setAttribute('aria-label','Descrição do item '+(i+1));
+  d.oninput=function(){it.d=d.value;var c=S.catalog.find(function(c){return c.d===d.value});if(c){it.p=c.p;p.value=c.p}upd()};
+  var q=mk('input',{type:'number',min:0,step:'any',value:it.q});q.setAttribute('aria-label','Quantidade');q.oninput=function(){it.q=Math.max(0,num(q.value));upd()};
+  var p=mk('input',{type:'number',min:0,step:'0.01',value:it.p});p.setAttribute('aria-label','Valor unitário');p.oninput=function(){it.p=Math.max(0,num(p.value));upd()};
+  var x=mk('input',{type:'number',min:0,max:100,step:'0.5',value:it.x});x.setAttribute('aria-label','Desconto %');x.oninput=function(){it.x=clamp(num(x.value),0,100);upd()};
+  var r=mk('button',{type:'button',textContent:'×',title:'Remover item'});r.onclick=function(){S.quote.items.splice(i,1);if(!S.quote.items.length)S.quote.items.push({d:'',q:1,p:0,x:0});drawItems();upd()};
+  [d,q,p,x,r].forEach(function(e){w.appendChild(e)});box.appendChild(w);
+ });
+}
+function drawCat(){
+ var box=$('cat');box.textContent='';
+ S.catalog.forEach(function(c,i){
+  var w=document.createElement('div');w.className='c';
+  var d=mk('input',{value:c.d,placeholder:'Item',maxLength:120});d.oninput=function(){c.d=d.value;save();drawItems()};
+  var p=mk('input',{type:'number',min:0,step:'0.01',value:c.p});p.oninput=function(){c.p=Math.max(0,num(p.value));save()};
+  var r=mk('button',{type:'button',textContent:'×',title:'Remover do catálogo'});r.onclick=function(){S.catalog.splice(i,1);save();drawCat();drawItems()};
+  [d,p,r].forEach(function(e){w.appendChild(e)});box.appendChild(w);
+ });
+}
+function drawHist(){
+ var b=$('hist');b.textContent='';
+ if(!S.history.length){b.textContent='Nenhum orçamento salvo ainda.';return}
+ var ap=S.history.filter(function(h){return h.status==='Aprovado'});
+ var t=document.createElement('div');t.textContent=S.history.length+' salvos • '+ap.length+' aprovados • '+money(ap.reduce(function(a,h){return a+h.total},0))+' aprovado';b.appendChild(t);
+ S.history.slice(-8).reverse().forEach(function(h){
+  var l=document.createElement('div');l.style.cursor='pointer';l.style.padding='3px 0';l.title='Clique para abrir';
+  l.textContent='#'+h.num+' • '+fmtDate(h.date)+' • '+h.client+' • '+money(h.total)+' • '+h.status;
+  l.onclick=function(){S.quote=clone(h.quote);save();fill();say('Orçamento #'+h.num+' aberto.')};b.appendChild(l);
+ });
+}
+function mk(tag,props){var e=document.createElement(tag);Object.keys(props).forEach(function(k){e[k]=props[k]});return e}
+function calc(){
+ var sub=0;var rows=S.quote.items.filter(function(it){return it.d.trim()&&it.q>0}).map(function(it){var t=it.q*it.p*(1-clamp(it.x,0,100)/100);sub+=t;return {it:it,t:t}});
+ var gd=clamp(num(S.quote.gdisc),0,100);var gv=sub*gd/100;
+ return {rows:rows,sub:sub,gd:gd,gv:gv,total:Math.max(0,sub-gv)};
+}
+function setT(id,t){$(id).textContent=t==null?'':String(t)}
+function render(){
+ var c=S.company,q=S.quote,k=calc();
+ setT('pName',c.name);setT('pInfo',[c.doc&&('CNPJ/CPF '+c.doc),c.phone,c.mail].filter(Boolean).join('  •  '));setT('pAddr',c.addr);
+ var lg=$('pLogo');if(c.logo){lg.src=c.logo;lg.hidden=false}else{lg.hidden=true;lg.removeAttribute('src')}
+ setT('pNum','Nº '+(q.num||''));setT('pClient',q.client);setT('pPhone',q.phone);setT('pDate',fmtDate(q.date));
+ setT('pValid',fmtDate(addDays(q.date,Math.max(1,num(c.valid)||7))));setT('pRef',q.ref);
+ var tb=$('pItems');tb.textContent='';
+ if(!k.rows.length){var tr=document.createElement('tr');var td=document.createElement('td');td.colSpan=5;td.className='empty';td.textContent='Adicione itens no editor.';tr.appendChild(td);tb.appendChild(tr)}
+ k.rows.forEach(function(r){var tr=document.createElement('tr');
+  [[r.it.d,''],[String(r.it.q).replace('.',','),'n'],[money(r.it.p),'n'],[r.it.x?String(r.it.x).replace('.',',')+'%':'—','n'],[money(r.t),'n']].forEach(function(v){var td=document.createElement('td');td.textContent=v[0];if(v[1])td.className=v[1];tr.appendChild(td)});tb.appendChild(tr)});
+ setT('pSub',money(k.sub));$('pGdRow').style.display=k.gd?'flex':'none';setT('pGdLab','Desconto geral ('+String(k.gd).replace('.',',')+'%)');setT('pGd','− '+money(k.gv));setT('pTotal',money(k.total));
+ setT('pPay',c.pay);setT('pTerms',c.terms);setT('pObs',q.obs);$('pObsW').style.display=q.obs?'':'none';setT('pFoot',c.foot);
+ document.title='Orcamento '+(q.num||'')+(q.client?' - '+q.client:'');
+}
+function upd(){save();render()}
+
+F.forEach(function(k){$(k).addEventListener('input',function(){var v=$(k).value;S.quote[k]=(k==='num')?Math.max(1,Math.floor(num(v))):(k==='gdisc'?clamp(num(v),0,100):v);upd()})});
+Object.keys(C).forEach(function(id){$(id).addEventListener('input',function(){S.company[C[id]]=id==='cValid'?Math.max(1,Math.floor(num($(id).value))):$(id).value;upd()})});
+$('cLogo').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;if(f.size>300000){say('Logo muito grande (máx. 300 KB).',true);return}
+ var r=new FileReader();r.onload=function(){S.company.logo=r.result;upd();say('Logo carregado.')};r.readAsDataURL(f)});
+$('bAdd').onclick=function(){S.quote.items.push({d:'',q:1,p:0,x:0});drawItems();upd()};
+$('bCat').onclick=function(){S.catalog.push({d:'Novo item',p:0});save();drawCat();drawItems()};
+$('bNew').onclick=function(){S.quote=newQuote();save();fill();say('Novo orçamento nº '+S.quote.num+'.')};
+$('bDemo').onclick=function(){if(S.history.length&&!confirm('Substituir empresa, catálogo e orçamento atuais pelo exemplo? O histórico é mantido.'))return;var h=S.history;S=clone(DEMO);S.history=h;save();fill();say('Exemplo fictício carregado.')};
+$('bSave').onclick=function(){var q=S.quote,k=calc();if(!q.client.trim()||!k.rows.length){say('Preencha o cliente e pelo menos 1 item.',true);return}
+ var i=S.history.findIndex(function(h){return h.num===q.num});var rec={num:q.num,date:q.date,client:q.client,total:k.total,status:q.status,quote:clone(q)};
+ if(i>=0)S.history[i]=rec;else S.history.push(rec);S.next=Math.max(S.next||1001,q.num+1);save();drawHist();say('Orçamento #'+q.num+' salvo. Próximo número: '+S.next+'.')};
+$('bPdf').onclick=function(){if(!calc().rows.length){say('Adicione pelo menos 1 item antes de gerar o PDF.',true);return}say('Na janela de impressão, escolha "Salvar como PDF".');setTimeout(function(){window.print()},150)};
+$('bExp').onclick=function(){var b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='backup-orcamentos-'+todayIso()+'.json';document.body.appendChild(a);a.click();a.remove()};
+$('bImpBtn').onclick=function(){$('bImp').click()};
+$('bImp').addEventListener('change',function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d||!d.company||!Array.isArray(d.catalog)||!d.quote)throw 0;S=d;save();fill();say('Backup importado.')}catch(x){say('Arquivo de backup inválido.',true)}};r.readAsText(f)});
+$('bWipe').onclick=function(){if(!confirm('Apagar empresa, catálogo, orçamento e histórico deste navegador? Isso não pode ser desfeito.'))return;try{localStorage.removeItem(KEY)}catch(e){}S=clone(EMPTY);S.quote=newQuote();fill();say('Dados apagados.')};
+
+load();if(!S.quote){S=clone(DEMO)}fill();
+if(/[?&]demo=1/.test(location.search)){S=clone(DEMO);fill()}
+})();
+</script>
+<script>(function(){var m="Demonstração do IA Local Pro: no sistema do seu cliente, esta mensagem vai direto para o WhatsApp dele.";var o=window.open;window.open=function(u){if(/wa\.me|whatsapp/i.test(String(u))){alert(m);return null}return o.apply(window,arguments)};document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href*="wa.me"],a[href*="whatsapp"]');if(a){e.preventDefault();e.stopPropagation();alert(m)}},true);document.addEventListener("DOMContentLoaded",function(){var d=document.createElement("div");d.setAttribute("style","position:fixed;right:8px;top:8px;z-index:99999;background:#08111F;color:#F8FAFC;font:600 11px/1.2 Inter,system-ui,sans-serif;padding:8px 12px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.35);border:1px solid #2563EB;white-space:nowrap");d.innerHTML='DEMONSTRAÇÃO • <a href="../index.html#demos" style="color:#10B981">voltar ao IA Local Pro</a>';document.body.appendChild(d)})})();</script></body>
+</html>

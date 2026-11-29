@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agende seu horário</title>
+<script>
+/* ===================== CONFIGURAÇÃO (edite só esta parte) =====================
+   Dados de EXEMPLO fictícios. Troque pelos dados reais do negócio.
+   whatsapp: só números, com 55 + DDD + número.
+   horarios: [abre, fecha] por dia da semana; null = fechado.
+   ============================================================================ */
+var CONFIG = {
+  negocio: "Barbearia Exemplo",
+  descricao: "Escolha o serviço, o dia e o horário. Você confirma tudo pelo WhatsApp.",
+  whatsapp: "5565900000000",
+  endereco: "Rua Exemplo, 100 — Centro — Cuiabá/MT",
+  servicos: [
+    { nome: "Corte", duracao: 30, preco: 40 },
+    { nome: "Barba", duracao: 30, preco: 30 },
+    { nome: "Corte + barba", duracao: 60, preco: 65 },
+    { nome: "Pezinho", duracao: 15, preco: 15 }
+  ],
+  horarios: { dom: null, seg: ["09:00", "19:00"], ter: ["09:00", "19:00"], qua: ["09:00", "19:00"],
+              qui: ["09:00", "19:00"], sex: ["09:00", "20:00"], sab: ["08:00", "14:00"] },
+  pausa: ["12:00", "13:00"],          // almoço (deixe null para não ter)
+  intervaloMinutos: 30,               // de quanto em quanto tempo aparecem os horários
+  diasParaFrente: 14,                 // quantos dias aparecem para escolher
+  antecedenciaMinimaHoras: 2,         // não mostra horários muito próximos de agora
+  folgas: ["2026-12-25", "2027-01-01"], // datas fechadas (AAAA-MM-DD)
+  aviso: "O horário só fica garantido depois da nossa confirmação no WhatsApp."
+};
+</script>
+<style>
+:root{--navy:#08111F;--blue:#2563EB;--green:#10B981;--bg:#F8FAFC;--line:#E2E8F0;--muted:#64748B}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:#0F172A}
+header{background:var(--navy);color:#fff;padding:22px 18px 26px}header h1{font-size:22px;margin:0 0 6px}header p{margin:0;color:#CBD5E1;font-size:14px}
+main{max-width:560px;margin:-14px auto 40px;padding:0 14px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(8,17,31,.08)}
+h2{font-size:15px;margin:0 0 10px}h2 span{color:var(--blue)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+button.opt{font:inherit;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:10px;cursor:pointer;min-height:44px}
+button.opt small{display:block;color:var(--muted);font-size:12px}
+.days button.opt{min-width:72px;text-align:center}.times button.opt{text-align:center}
+button.opt[aria-pressed=true]{border-color:var(--blue);background:#EFF6FF;font-weight:600}
+button.opt:focus-visible,.send:focus-visible,input:focus-visible{outline:3px solid #93C5FD;outline-offset:2px}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+input,textarea{width:100%;font:inherit;padding:11px;border:1.5px solid var(--line);border-radius:10px}
+.send{width:100%;font:inherit;font-weight:700;font-size:16px;border:0;border-radius:12px;padding:15px;background:var(--green);color:#052E1F;cursor:pointer}
+.send:disabled{background:#CBD5E1;color:#475569;cursor:not-allowed}
+.sum{font-size:14px;line-height:1.5}.note{font-size:12px;color:var(--muted);margin-top:8px}
+.empty{color:var(--muted);font-size:14px}footer{text-align:center;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><h1 id="tNeg"></h1><p id="tDesc"></p></header>
+<main>
+ <section class="card"><h2><span>1.</span> Serviço</h2><div class="opts" id="srv"></div></section>
+ <section class="card"><h2><span>2.</span> Dia</h2><div class="days" id="days"></div></section>
+ <section class="card"><h2><span>3.</span> Horário</h2><div class="times" id="times"><p class="empty">Escolha o serviço e o dia.</p></div></section>
+ <section class="card"><h2><span>4.</span> Seus dados</h2>
+  <label for="nome">Seu nome</label><input id="nome" maxlength="60" autocomplete="name">
+  <label for="obs">Observação (opcional)</label><input id="obs" maxlength="140">
+ </section>
+ <section class="card"><div class="sum" id="sum" aria-live="polite">Preencha os passos acima.</div>
+  <p class="note" id="aviso"></p>
+  <button class="send" id="send" disabled>Enviar pedido pelo WhatsApp</button></section>
+ <footer id="end"></footer>
+</main>
+<script>
+(function(){'use strict';
+var C=CONFIG,$=function(i){return document.getElementById(i)},S={srv:null,day:null,time:null};
+var DN=['dom','seg','ter','qua','qui','sex','sab'],DL=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+function pad(n){return (n<10?'0':'')+n}
+function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function min(h){var p=String(h).split(':');return (+p[0])*60+(+p[1]||0)}
+function hhmm(m){return pad(Math.floor(m/60))+':'+pad(m%60)}
+function money(v){return Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function btn(html,small,on){var b=document.createElement('button');b.type='button';b.className='opt';b.setAttribute('aria-pressed','false');b.textContent=html;if(small){var s=document.createElement('small');s.textContent=small;b.appendChild(s)}b.onclick=on;return b}
+function press(box,b){Array.prototype.forEach.call(box.children,function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true')}
+$('tNeg').textContent=C.negocio;$('tDesc').textContent=C.descricao;$('aviso').textContent=C.aviso;$('end').textContent=C.endereco||'';document.title='Agendar • '+C.negocio;
+C.servicos.forEach(function(s){var b=btn(s.nome,s.duracao+' min'+(s.preco?' • '+money(s.preco):''),function(){S.srv=s;S.time=null;press($('srv'),b);times();upd()});$('srv').appendChild(b)});
+var now=new Date();
+for(var i=0;i<C.diasParaFrente;i++){(function(){var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i),k=DN[d.getDay()];
+ if(!C.horarios[k]||C.folgas.indexOf(iso(d))>=0)return;
+ var b=btn(DL[d.getDay()],pad(d.getDate())+'/'+pad(d.getMonth()+1),function(){S.day=d;S.time=null;press($('days'),b);times();upd()});$('days').appendChild(b)})()}
+if(!$('days').children.length){$('days').innerHTML='<p class="empty">Sem dias disponíveis.</p>'}
+function times(){var box=$('times');box.textContent='';
+ if(!S.srv||!S.day){var p=document.createElement('p');p.className='empty';p.textContent='Escolha o serviço e o dia.';box.appendChild(p);return}
+ var h=C.horarios[DN[S.day.getDay()]],a=min(h[0]),z=min(h[1]),dur=S.srv.duracao,lim=new Date(now.getTime()+C.antecedenciaMinimaHoras*36e5),n=0;
+ for(var m=a;m+dur<=z;m+=C.intervaloMinutos){
+  if(C.pausa&&m<min(C.pausa[1])&&m+dur>min(C.pausa[0]))continue;
+  var dt=new Date(S.day.getFullYear(),S.day.getMonth(),S.day.getDate(),Math.floor(m/60),m%60);if(dt<lim)continue;
+  (function(t){var b=btn(t,null,function(){S.time=t;press(box,b);upd()});box.appendChild(b);n++})(hhmm(m))}
+ if(!n){var q=document.createElement('p');q.className='empty';q.textContent='Sem horários neste dia. Escolha outro.';box.appendChild(q)}}
+function msg(){var d=S.day,o=$('obs').value.trim();
+ return 'Olá! Gostaria de agendar:\n• Serviço: '+S.srv.nome+'\n• Dia: '+DL[d.getDay()]+', '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+'\n• Horário: '+S.time+'\n• Nome: '+$('nome').value.trim()+(o?'\n• Obs.: '+o:'')+'\nPode confirmar?'}
+function upd(){var ok=S.srv&&S.day&&S.time&&$('nome').value.trim().length>1;$('send').disabled=!ok;
+ $('sum').textContent=ok?msg():'Preencha os passos acima.';$('sum').style.whiteSpace='pre-line'}
+$('nome').oninput=upd;$('obs').oninput=upd;
+$('send').onclick=function(){if($('send').disabled)return;window.open('https://wa.me/'+String(C.whatsapp).replace(/\D/g,'')+'?text='+encodeURIComponent(msg()),'_blank','noopener')};
+})();
+</script>
+<script>(function(){var m="Demonstração do IA Local Pro: no sistema do seu cliente, esta mensagem vai direto para o WhatsApp dele.";var o=window.open;window.open=function(u){if(/wa\.me|whatsapp/i.test(String(u))){alert(m);return null}return o.apply(window,arguments)};document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href*="wa.me"],a[href*="whatsapp"]');if(a){e.preventDefault();e.stopPropagation();alert(m)}},true);document.addEventListener("DOMContentLoaded",function(){var d=document.createElement("div");d.setAttribute("style","position:fixed;right:8px;top:8px;z-index:99999;background:#08111F;color:#F8FAFC;font:600 11px/1.2 Inter,system-ui,sans-serif;padding:8px 12px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.35);border:1px solid #2563EB;white-space:nowrap");d.innerHTML='DEMONSTRAÇÃO • <a href="../index.html#demos" style="color:#10B981">voltar ao IA Local Pro</a>';document.body.appendChild(d)})})();</script></body>
+</html>

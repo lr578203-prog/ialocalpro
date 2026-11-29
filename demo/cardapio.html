@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cardápio</title>
+<script>
+/* ===================== CONFIGURAÇÃO (edite só esta parte) =====================
+   Cardápio digital com pedido pelo WhatsApp. Dados de EXEMPLO fictícios.
+   preco: número (use ponto para centavos: 12.5). disponivel: false esconde o botão de adicionar.
+   foto: endereço de imagem (opcional). corDestaque: cor da marca do restaurante.
+   ============================================================================ */
+var CONFIG = {
+  negocio: "Lanchonete Exemplo",
+  slogan: "Lanches artesanais • Delivery e retirada",
+  whatsapp: "5565900000000",
+  endereco: "Rua Exemplo, 100 — Centro — Cuiabá/MT",
+  horario: "Ter a dom, 18h às 23h",
+  corDestaque: "#10B981",
+  entrega: true, retirada: true,
+  taxaEntrega: 6, pedidoMinimo: 25,
+  pagamentos: ["Pix", "Cartão na entrega", "Dinheiro"],
+  categorias: [
+    { nome: "Lanches", itens: [
+      { nome: "X-Burguer", desc: "Pão, hambúrguer 150 g, queijo e molho da casa", preco: 24.9 },
+      { nome: "X-Salada", desc: "Pão, hambúrguer 150 g, queijo, alface e tomate", preco: 27.9 },
+      { nome: "X-Bacon", desc: "Pão, hambúrguer 150 g, queijo e bacon crocante", preco: 31.9 },
+      { nome: "Vegetariano", desc: "Hambúrguer de grão-de-bico, queijo e salada", preco: 28.9, disponivel: false } ] },
+    { nome: "Porções", itens: [
+      { nome: "Batata frita (300 g)", desc: "Com sal e orégano", preco: 18 },
+      { nome: "Onion rings", desc: "10 unidades", preco: 21 } ] },
+    { nome: "Bebidas", itens: [
+      { nome: "Refrigerante lata", desc: "350 ml", preco: 6 },
+      { nome: "Suco natural", desc: "500 ml — laranja ou maracujá", preco: 10 } ] }
+  ]
+};
+</script>
+<style>
+:root{--navy:#08111F;--accent:#10B981;--bg:#F8FAFC;--line:#E2E8F0;--muted:#64748B}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:#0F172A;padding-bottom:90px}
+header{background:var(--navy);color:#fff;padding:20px 16px}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#CBD5E1;font-size:13px}
+.bar{position:sticky;top:0;background:var(--bg);padding:10px 12px;z-index:2;border-bottom:1px solid var(--line)}
+.bar input{width:100%;font:inherit;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px}
+.chips a{white-space:nowrap;text-decoration:none;color:var(--navy);border:1.5px solid var(--line);border-radius:20px;padding:7px 12px;font-size:13px;background:#fff}
+main{max-width:720px;margin:0 auto;padding:0 12px}
+h2{font-size:17px;margin:20px 4px 8px}
+.item{background:#fff;border-radius:14px;padding:12px;margin-bottom:8px;display:flex;gap:12px;align-items:center;box-shadow:0 1px 2px rgba(8,17,31,.06)}
+.item img{width:76px;height:76px;object-fit:cover;border-radius:10px;flex:none}
+.item .t{flex:1;min-width:0}.item b{display:block}.item p{margin:3px 0;color:var(--muted);font-size:13px}.item .p{font-weight:700}
+.item.off{opacity:.55}
+.qty{display:flex;align-items:center;gap:6px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-width:40px;min-height:40px;font-weight:700}
+.add{background:var(--accent);color:#fff}.min{background:#E2E8F0;color:#0F172A}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #93C5FD;outline-offset:2px}
+#cartBtn{position:fixed;left:12px;right:12px;bottom:12px;max-width:696px;margin:0 auto;background:var(--navy);color:#fff;padding:15px;border-radius:14px;display:none;justify-content:space-between;font-size:15px}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,96vw);max-height:92vh}
+dialog::backdrop{background:rgba(8,17,31,.6)}
+.dlg{padding:16px;overflow-y:auto;max-height:92vh}.dlg h3{margin:0 0 10px}
+.line{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+select,textarea,.dlg input{width:100%;font:inherit;padding:10px;border:1.5px solid var(--line);border-radius:10px}
+.tot{font-size:16px;font-weight:700;margin-top:10px}.warn{color:#B45309;font-size:13px;min-height:18px;margin:8px 0}
+.go{width:100%;background:var(--accent);color:#fff;padding:14px;margin-top:6px}.ghost{width:100%;background:#E2E8F0;margin-top:8px;padding:12px}
+.info{font-size:12px;color:var(--muted);text-align:center;margin:24px 0}
+</style>
+</head>
+<body>
+<header><h1 id="neg"></h1><p id="slo"></p><p id="hor"></p></header>
+<div class="bar"><input id="q" type="search" placeholder="Buscar no cardápio" aria-label="Buscar no cardápio"><nav class="chips" id="chips" aria-label="Categorias"></nav></div>
+<main id="menu"></main>
+<p class="info" id="end"></p>
+<button id="cartBtn" type="button"><span id="cartN"></span><span id="cartT"></span></button>
+<dialog id="dlg" aria-labelledby="dlgT"><div class="dlg">
+ <h3 id="dlgT">Seu pedido</h3><div id="lines"></div>
+ <label for="tipo">Como quer receber?</label><select id="tipo"></select>
+ <div id="endW"><label for="endc">Endereço de entrega</label><textarea id="endc" rows="2" maxlength="200"></textarea></div>
+ <label for="nome">Seu nome</label><input id="nome" maxlength="60" autocomplete="name">
+ <label for="pag">Pagamento</label><select id="pag"></select>
+ <div id="trocoW"><label for="troco">Troco para quanto? (opcional)</label><input id="troco" inputmode="decimal" maxlength="10"></div>
+ <label for="obs">Observações (opcional)</label><input id="obs" maxlength="140" placeholder="Ex.: sem cebola">
+ <div class="tot" id="tot"></div><div class="warn" id="warn" role="alert"></div>
+ <button class="go" id="send" type="button">Enviar pedido pelo WhatsApp</button>
+ <button class="ghost" id="close" type="button">Continuar escolhendo</button>
+</div></dialog>
+<script>
+(function(){'use strict';
+var C=CONFIG,$=function(i){return document.getElementById(i)},cart={},ID=[];
+if(/^#[0-9a-fA-F]{6}$/.test(C.corDestaque||''))document.documentElement.style.setProperty('--accent',C.corDestaque);
+function money(v){return Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
+$('neg').textContent=C.negocio;$('slo').textContent=C.slogan||'';$('hor').textContent=C.horario?'Horário: '+C.horario:'';$('end').textContent=C.endereco||'';document.title='Cardápio • '+C.negocio;
+C.categorias.forEach(function(cat,ci){var a=el('a',null,cat.nome);a.href='#cat'+ci;$('chips').appendChild(a);
+ var h=el('h2',null,cat.nome);h.id='cat'+ci;$('menu').appendChild(h);
+ cat.itens.forEach(function(it,ii){var id=ci+'-'+ii,p=Number(it.preco);if(!isFinite(p)||p<0)return;ID[id]=it;
+  var row=el('div','item'+(it.disponivel===false?' off':''));row.dataset.s=(it.nome+' '+(it.desc||'')).toLowerCase();
+  if(it.foto&&/^(https?:\/\/|\.?\/|[\w-]+\/)/.test(it.foto)){var im=el('img');im.src=it.foto;im.alt=it.nome;im.loading='lazy';row.appendChild(im)}
+  var t=el('div','t');t.appendChild(el('b',null,it.nome));if(it.desc)t.appendChild(el('p',null,it.desc));t.appendChild(el('span','p',it.disponivel===false?'Indisponível hoje':money(p)));row.appendChild(t);
+  if(it.disponivel!==false){var q=el('div','qty'),m=el('button','min','−'),n=el('span',null,''),a2=el('button','add','+');
+   m.type=a2.type='button';m.setAttribute('aria-label','Remover '+it.nome);a2.setAttribute('aria-label','Adicionar '+it.nome);n.setAttribute('aria-live','polite');
+   var sync=function(){var k=cart[id]||0;n.textContent=k||'';m.style.visibility=k?'visible':'hidden';upd()};
+   m.onclick=function(){cart[id]=Math.max(0,(cart[id]||0)-1);if(!cart[id])delete cart[id];sync()};a2.onclick=function(){cart[id]=Math.min(50,(cart[id]||0)+1);sync()};
+   q.appendChild(m);q.appendChild(n);q.appendChild(a2);row.appendChild(q);m.style.visibility='hidden'}
+  $('menu').appendChild(row)})});
+$('q').oninput=function(){var v=this.value.toLowerCase().trim();Array.prototype.forEach.call(document.querySelectorAll('.item'),function(r){r.style.display=!v||r.dataset.s.indexOf(v)>=0?'':'none'})};
+if(C.entrega)$('tipo').appendChild(new Option('Entrega (+ '+money(C.taxaEntrega||0)+')','Entrega'));if(C.retirada)$('tipo').appendChild(new Option('Retirar no local','Retirada'));
+C.pagamentos.forEach(function(p){$('pag').appendChild(new Option(p,p))});
+function sub(){return Object.keys(cart).reduce(function(s,k){return s+cart[k]*Number(ID[k].preco)},0)}
+function fee(){return $('tipo').value==='Entrega'?Number(C.taxaEntrega||0):0}
+function upd(){var n=Object.keys(cart).reduce(function(s,k){return s+cart[k]},0);$('cartBtn').style.display=n?'flex':'none';$('cartN').textContent='Ver pedido ('+n+(n>1?' itens)':' item)');$('cartT').textContent=money(sub())}
+function draw(){var L=$('lines');L.textContent='';Object.keys(cart).forEach(function(k){var d=el('div','line');d.appendChild(el('span',null,cart[k]+'× '+ID[k].nome));d.appendChild(el('span',null,money(cart[k]*ID[k].preco)));L.appendChild(d)});
+ $('endW').style.display=$('tipo').value==='Entrega'?'':'none';$('trocoW').style.display=/dinheiro/i.test($('pag').value)?'':'none';
+ $('tot').textContent='Total: '+money(sub()+fee())+(fee()?' (inclui entrega '+money(fee())+')':'');$('warn').textContent=''}
+['tipo','pag'].forEach(function(i){$(i).onchange=draw});
+$('cartBtn').onclick=function(){draw();$('dlg').showModal()};$('close').onclick=function(){$('dlg').close()};
+$('send').onclick=function(){var w=$('warn');
+ if(sub()<Number(C.pedidoMinimo||0)){w.textContent='Pedido mínimo: '+money(C.pedidoMinimo)+'.';return}
+ if($('nome').value.trim().length<2){w.textContent='Informe seu nome.';$('nome').focus();return}
+ if($('tipo').value==='Entrega'&&$('endc').value.trim().length<8){w.textContent='Informe o endereço completo.';$('endc').focus();return}
+ var t=['Olá, '+C.negocio+'! Quero fazer um pedido:'];Object.keys(cart).forEach(function(k){t.push('• '+cart[k]+'× '+ID[k].nome+' — '+money(cart[k]*ID[k].preco))});
+ t.push('Subtotal: '+money(sub()));if(fee())t.push('Entrega: '+money(fee()));t.push('Total: '+money(sub()+fee()));
+ t.push('Receber: '+$('tipo').value+($('tipo').value==='Entrega'?' — '+$('endc').value.trim():''));t.push('Pagamento: '+$('pag').value+($('troco').value.trim()&&/dinheiro/i.test($('pag').value)?' (troco para '+$('troco').value.trim()+')':''));
+ t.push('Nome: '+$('nome').value.trim());if($('obs').value.trim())t.push('Obs.: '+$('obs').value.trim());
+ window.open('https://wa.me/'+String(C.whatsapp).replace(/\D/g,'')+'?text='+encodeURIComponent(t.join('\n')),'_blank','noopener')};
+})();
+</script>
+<script>(function(){var m="Demonstração do IA Local Pro: no sistema do seu cliente, esta mensagem vai direto para o WhatsApp dele.";var o=window.open;window.open=function(u){if(/wa\.me|whatsapp/i.test(String(u))){alert(m);return null}return o.apply(window,arguments)};document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href*="wa.me"],a[href*="whatsapp"]');if(a){e.preventDefault();e.stopPropagation();alert(m)}},true);document.addEventListener("DOMContentLoaded",function(){var d=document.createElement("div");d.setAttribute("style","position:fixed;right:8px;top:8px;z-index:99999;background:#08111F;color:#F8FAFC;font:600 11px/1.2 Inter,system-ui,sans-serif;padding:8px 12px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.35);border:1px solid #2563EB;white-space:nowrap");d.innerHTML='DEMONSTRAÇÃO • <a href="../index.html#demos" style="color:#10B981">voltar ao IA Local Pro</a>';document.body.appendChild(d)})})();</script></body>
+</html>
